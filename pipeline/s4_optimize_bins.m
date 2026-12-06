@@ -84,9 +84,10 @@ function s4_optimize_bins(cfg, dims, ecc, autosave)
             n_bins = grown;
             offset = 0;
             for i = 1:n_bins
-                if frozen(i) == 0
+                p = i + offset;                   % current position of this pass's bin i
+                if frozen(p) == 0
                     [cand_bounds, cand_indices] = vislab.nat_stat_bayes.find_bin_bound( ...
-                        bounds, indices, grown, i + offset, prior_x, prior_p);
+                        bounds, indices, grown, p, prior_x, prior_p);
                     err = proximity_error(cand_bounds, near_a, near_b, far_a, far_b, cfg);
                     if (prev_err - err) / prev_err > err_crit
                         bounds = cand_bounds;
@@ -94,14 +95,11 @@ function s4_optimize_bins(cfg, dims, ecc, autosave)
                         prev_err = err;
                         grown = grown + 1;
                         offset = offset + 1;
-                        for j = grown:-1:i
-                            if frozen(j) == 1
-                                frozen(j) = 0;
-                                frozen(j + 1) = 1;
-                            end
-                        end
+                        % bin p split into p and p+1: shift later flags up by one
+                        frozen(p+2:grown) = frozen(p+1:grown-1);
+                        frozen(p+1) = 0;
                     else
-                        frozen(i) = 1;
+                        frozen(p) = 1;
                     end
                 end
             end
